@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      padding: 20px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.4em;
+      margin-bottom: 20px;
+      color: #1a73e8;
+    }
+    .section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .section h2 {
+      font-size: 1em;
+      margin-bottom: 12px;
+      color: #555;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 6px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .row label {
+      min-width: 120px;
+      font-size: 0.9em;
+      color: #666;
+    }
+    input[type="date"], select {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    .calendar-list {
+      max-height: 180px;
+      overflow-y: auto;
+      border: 1px solid #eee;
+      border-radius: 4px;
+      padding: 8px;
+    }
+    .calendar-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 0.9em;
+    }
+    .calendar-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+    }
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary {
+      background: #1a73e8;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1557b0; }
+    .btn-primary:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+    .btn-copy {
+      background: #34a853;
+      color: #fff;
+    }
+    .btn-copy:hover { background: #2d8f47; }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    #result {
+      width: 100%;
+      min-height: 200px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.9em;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      resize: vertical;
+      white-space: pre;
+    }
+    .hint {
+      font-size: 0.8em;
+      color: #999;
+      margin-top: 4px;
+    }
+    #loading {
+      display: none;
+      color: #1a73e8;
+      font-size: 0.9em;
+      margin-top: 8px;
+    }
+    #copyMsg {
+      display: none;
+      color: #34a853;
+      font-size: 0.85em;
+      margin-left: 8px;
+    }
+    .time-group {
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .time-group h3 {
+      font-size: 0.9em;
+      color: #444;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>調整さん 空き時間抽出ツール</h1>
+
+<!-- 期間 -->
+<div class="section">
+  <h2>対象期間</h2>
+  <div class="row">
+    <label>開始日</label>
+    <input type="date" id="startDate">
+    <span style="color:#999">～</span>
+    <label style="min-width:auto">終了日</label>
+    <input type="date" id="endDate">
+  </div>
+</div>
+
+<!-- カレンダー選択 -->
+<div class="section">
+  <h2>チェックするカレンダー</h2>
+  <div id="calendarList" class="calendar-list">
+    読み込み中...
+  </div>
+</div>
+
+<!-- 平日設定 -->
+<div class="section">
+  <h2>平日の設定</h2>
+  <div class="time-group">
+    <h3>対応可能な時間帯</h3>
+    <div class="row">
+      <label>開始</label>
+      <select id="weekdayStart"></select>
+      <label style="min-width:auto">終了</label>
+      <select id="weekdayEnd"></select>
+    </div>
+  </div>
+  <div class="time-group">
+    <h3>ブロック（除外）する時間帯</h3>
+    <div class="row">
+      <label>開始</label>
+      <select id="weekdayBlockStart"><option value="">なし</option></select>
+      <label style="min-width:auto">終了</label>
+      <select id="weekdayBlockEnd"><option value="">なし</option></select>
+    </div>
+    <div class="hint">例: 仕事の時間帯（9:00～18:00）を除外</div>
+  </div>
+</div>
+
+<!-- 土日設定 -->
+<div class="section">
+  <h2>土日の設定</h2>
+  <div class="time-group">
+    <h3>対応可能な時間帯</h3>
+    <div class="row">
+      <label>開始</label>
+      <select id="weekendStart"></select>
+      <label style="min-width:auto">終了</label>
+      <select id="weekendEnd"></select>
+    </div>
+  </div>
+  <div class="time-group">
+    <h3>ブロック（除外）する時間帯</h3>
+    <div class="row">
+      <label>開始</label>
+      <select id="weekendBlockStart"><option value="">なし</option></select>
+      <label style="min-width:auto">終了</label>
+      <select id="weekendBlockEnd"><option value="">なし</option></select>
+    </div>
+  </div>
+</div>
+
+<!-- 祝日 -->
+<div class="section">
+  <h2>祝日の扱い</h2>
+  <div class="row">
+    <input type="checkbox" id="holidayAsWeekend" checked>
+    <label for="holidayAsWeekend" style="min-width:auto">祝日は土日と同じ設定を使う</label>
+  </div>
+  <div class="hint">Googleカレンダーの「日本の祝日」を参照します</div>
+</div>
+
+<!-- スロット設定 -->
+<div class="section">
+  <h2>時間枠の設定</h2>
+  <div class="row">
+    <label>枠の長さ</label>
+    <select id="slotDuration"></select>
+  </div>
+  <div class="row">
+    <label>開始時間の間隔</label>
+    <select id="startInterval">
+      <option value="30">30分刻み</option>
+      <option value="60">1時間刻み</option>
+    </select>
+  </div>
+  <div class="hint">例: 枠1時間・間隔30分 → 19:00～20:00, 19:30～20:30, ...</div>
+</div>
+
+<!-- 実行 -->
+<div class="section">
+  <h2>結果</h2>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="runBtn" onclick="run()">空き時間を抽出</button>
+    <button class="btn btn-copy" onclick="copyResult()">コピー</button>
+    <span id="copyMsg">コピーしました</span>
+  </div>
+  <div id="loading">抽出中...</div>
+  <br>
+  <textarea id="result" readonly placeholder="ここに結果が表示されます"></textarea>
+</div>
+
+<script>
+  // 時刻選択肢を生成（4:00～28:00を30分刻み）
+  function buildTimeOptions(selectId, defaultHour) {
+    var sel = document.getElementById(selectId);
+    // 既存のoption（"なし"など）を保持
+    var hasEmpty = sel.options.length > 0 && sel.options[0].value === '';
+    var fragment = document.createDocumentFragment();
+    for (var h = 4; h <= 28; h++) {
+      for (var m = 0; m < 60; m += 30) {
+        if (h === 28 && m > 0) break;
+        var val = pad(h) + ':' + pad(m);
+        var opt = document.createElement('option');
+        opt.value = val;
+        // 24時以降は「翌X:00」表記
+        if (h >= 24) {
+          opt.textContent = '\u7FCC' + pad(h - 24) + ':' + pad(m);
+        } else {
+          opt.textContent = pad(h) + ':' + pad(m);
+        }
+        if (h === defaultHour && m === 0) opt.selected = true;
+        fragment.appendChild(opt);
+      }
+    }
+    if (hasEmpty) {
+      sel.appendChild(fragment);
+    } else {
+      sel.innerHTML = '';
+      sel.appendChild(fragment);
+    }
+  }
+
+  // 枠の長さ選択肢を生成（30分～10時間、30分刻み）
+  function buildDurationOptions() {
+    var sel = document.getElementById('slotDuration');
+    for (var min = 30; min <= 600; min += 30) {
+      var opt = document.createElement('option');
+      opt.value = min;
+      var hours = Math.floor(min / 60);
+      var mins = min % 60;
+      if (hours === 0) {
+        opt.textContent = mins + '分';
+      } else if (mins === 0) {
+        opt.textContent = hours + '時間';
+      } else {
+        opt.textContent = hours + '時間' + mins + '分';
+      }
+      if (min === 60) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // 初期化
+  function init() {
+    // デフォルト日付（今日～2週間後）
+    var today = new Date();
+    var twoWeeks = new Date(today.getTime() + 14 * 86400000);
+    document.getElementById('startDate').value = toISODate(today);
+    document.getElementById('endDate').value = toISODate(twoWeeks);
+
+    // 時刻セレクト生成
+    buildTimeOptions('weekdayStart', 9);
+    buildTimeOptions('weekdayEnd', 22);
+    buildTimeOptions('weekdayBlockStart', 9);
+    buildTimeOptions('weekdayBlockEnd', 18);
+    buildTimeOptions('weekendStart', 10);
+    buildTimeOptions('weekendEnd', 21);
+    buildTimeOptions('weekendBlockStart', -1); // デフォルト"なし"
+    buildTimeOptions('weekendBlockEnd', -1);
+
+    // 枠の長さ
+    buildDurationOptions();
+
+    // カレンダー一覧を読み込み
+    google.script.run
+      .withSuccessHandler(renderCalendars)
+      .withFailureHandler(function(e) {
+        document.getElementById('calendarList').textContent = 'カレンダーの取得に失敗しました: ' + e.message;
+      })
+      .getCalendarList();
+  }
+
+  function toISODate(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function renderCalendars(calendars) {
+    var container = document.getElementById('calendarList');
+    container.innerHTML = '';
+    if (calendars.length === 0) {
+      container.textContent = 'カレンダーが見つかりません';
+      return;
+    }
+    for (var i = 0; i < calendars.length; i++) {
+      var div = document.createElement('div');
+      div.className = 'calendar-item';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = calendars[i].id;
+      cb.id = 'cal_' + i;
+      if (calendars[i].selected) cb.checked = true;
+      var label = document.createElement('label');
+      label.htmlFor = 'cal_' + i;
+      label.textContent = calendars[i].name;
+      div.appendChild(cb);
+      div.appendChild(label);
+      container.appendChild(div);
+    }
+  }
+
+  function run() {
+    // 選択されたカレンダーIDを取得
+    var checkboxes = document.querySelectorAll('#calendarList input[type="checkbox"]:checked');
+    var calendarIds = [];
+    for (var i = 0; i < checkboxes.length; i++) {
+      calendarIds.push(checkboxes[i].value);
+    }
+    if (calendarIds.length === 0) {
+      alert('カレンダーを1つ以上選択してください');
+      return;
+    }
+
+    var startDate = document.getElementById('startDate').value;
+    var endDate = document.getElementById('endDate').value;
+    if (!startDate || !endDate) {
+      alert('期間を指定してください');
+      return;
+    }
+
+    var params = {
+      startDate: startDate,
+      endDate: endDate,
+      calendarIds: calendarIds,
+      slotDuration: parseInt(document.getElementById('slotDuration').value),
+      startInterval: parseInt(document.getElementById('startInterval').value),
+      weekdayStart: document.getElementById('weekdayStart').value,
+      weekdayEnd: document.getElementById('weekdayEnd').value,
+      weekdayBlockStart: document.getElementById('weekdayBlockStart').value,
+      weekdayBlockEnd: document.getElementById('weekdayBlockEnd').value,
+      weekendStart: document.getElementById('weekendStart').value,
+      weekendEnd: document.getElementById('weekendEnd').value,
+      weekendBlockStart: document.getElementById('weekendBlockStart').value,
+      weekendBlockEnd: document.getElementById('weekendBlockEnd').value,
+      holidayAsWeekend: document.getElementById('holidayAsWeekend').checked
+    };
+
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('result').value = '';
+
+    google.script.run
+      .withSuccessHandler(function(text) {
+        document.getElementById('result').value = text;
+        document.getElementById('runBtn').disabled = false;
+        document.getElementById('loading').style.display = 'none';
+      })
+      .withFailureHandler(function(e) {
+        document.getElementById('result').value = 'エラー: ' + e.message;
+        document.getElementById('runBtn').disabled = false;
+        document.getElementById('loading').style.display = 'none';
+      })
+      .generateSlots(params);
+  }
+
+  function copyResult() {
+    var textarea = document.getElementById('result');
+    var text = textarea.value;
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showCopyMsg();
+      });
+    } else {
+      textarea.select();
+      document.execCommand('copy');
+      showCopyMsg();
+    }
+  }
+
+  function showCopyMsg() {
+    var msg = document.getElementById('copyMsg');
+    msg.style.display = 'inline';
+    setTimeout(function() { msg.style.display = 'none'; }, 2000);
+  }
+
+  // ページ読み込み時に初期化
+  init();
+</script>
+
+</body>
+</html>
