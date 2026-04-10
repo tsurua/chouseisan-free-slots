@@ -9,9 +9,18 @@ const HOLIDAY_CALENDAR_ID = 'ja.japanese#holiday@group.v.calendar.google.com';
 /**
  * Webアプリのエントリーポイント
  */
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('調整さん 空き時間抽出ツール')
+function doGet(e) {
+  var page = (e && e.parameter && e.parameter.page) ? e.parameter.page : 'index';
+  var validPages = { 'index': true, 'slide': true };
+  if (!validPages[page]) page = 'index';
+
+  var titles = {
+    'index': '調整さん 空き時間抽出ツール',
+    'slide': '自己紹介スライドメーカー'
+  };
+
+  return HtmlService.createHtmlOutputFromFile(page)
+    .setTitle(titles[page])
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 

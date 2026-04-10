@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      padding: 20px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.4em;
+      margin-bottom: 6px;
+      color: #1a73e8;
+    }
+    .subtitle {
+      font-size: 0.85em;
+      color: #888;
+      margin-bottom: 20px;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #1a73e8;
+      text-decoration: none;
+      font-size: 0.85em;
+    }
+    .back-link:hover { text-decoration: underline; }
+
+    /* ===== Input Section ===== */
+    .section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .section h2 {
+      font-size: 1em;
+      margin-bottom: 12px;
+      color: #555;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 6px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.9em;
+      font-family: inherit;
+      resize: vertical;
+      line-height: 1.6;
+    }
+    .hint {
+      font-size: 0.8em;
+      color: #999;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary { background: #1a73e8; color: #fff; }
+    .btn-primary:hover { background: #1557b0; }
+    .btn-copy { background: #34a853; color: #fff; }
+    .btn-copy:hover { background: #2d8f47; }
+    .btn-secondary { background: #f0f0f0; color: #555; border: 1px solid #ddd; }
+    .btn-secondary:hover { background: #e4e4e4; }
+    #copyMsg {
+      display: none;
+      color: #34a853;
+      font-size: 0.85em;
+    }
+
+    /* ===== Editable Fields ===== */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group.full-width {
+      grid-column: 1 / -1;
+    }
+    .field-group label {
+      font-size: 0.8em;
+      font-weight: bold;
+      color: #666;
+    }
+    .field-group input,
+    .field-group textarea {
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 0.9em;
+      font-family: inherit;
+    }
+    .field-group textarea {
+      min-height: 60px;
+    }
+    .field-group input:focus,
+    .field-group textarea:focus {
+      border-color: #1a73e8;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(26,115,232,0.15);
+    }
+
+    /* ===== Theme Selector ===== */
+    .theme-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .theme-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .theme-btn:hover { transform: scale(1.15); }
+    .theme-btn.active { border-color: #333; }
+
+    /* ===== Slide Preview ===== */
+    .slide-wrapper {
+      background: #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .slide {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 16 / 9;
+      border-radius: 6px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 35% 65%;
+      font-size: clamp(10px, 1.5vw, 14px);
+    }
+
+    /* Slide Left Panel */
+    .slide-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      gap: 12px;
+      text-align: center;
+    }
+    .slide-photo {
+      width: clamp(60px, 10vw, 100px);
+      height: clamp(60px, 10vw, 100px);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      border: 3px solid rgba(255,255,255,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 4vw, 40px);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .slide-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .slide-name {
+      font-size: 1.6em;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    .slide-nickname {
+      font-size: 1em;
+      opacity: 0.85;
+    }
+    .slide-dept {
+      font-size: 0.85em;
+      opacity: 0.75;
+      margin-top: -4px;
+    }
+
+    /* Slide Right Panel */
+    .slide-right {
+      background: #fff;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .slide-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .slide-item-icon {
+      flex-shrink: 0;
+      width: 1.6em;
+      text-align: center;
+      font-size: 1.1em;
+      padding-top: 1px;
+    }
+    .slide-item-content {
+      flex: 1;
+    }
+    .slide-item-label {
+      font-size: 0.75em;
+      font-weight: bold;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .slide-item-value {
+      font-size: 0.95em;
+      color: #333;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .slide-divider {
+      border: none;
+      border-top: 1px solid #eee;
+      margin: 2px 0;
+    }
+
+    /* ===== Copy Output ===== */
+    #copyOutput {
+      width: 100%;
+      min-height: 180px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.85em;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      resize: vertical;
+      white-space: pre;
+      line-height: 1.6;
+    }
+
+    /* ===== Themes ===== */
+    .theme-blue .slide-left { background: linear-gradient(135deg, #1a73e8, #0d47a1); color: #fff; }
+    .theme-blue .slide-item-label { color: #1a73e8; }
+
+    .theme-green .slide-left { background: linear-gradient(135deg, #34a853, #1b5e20); color: #fff; }
+    .theme-green .slide-item-label { color: #2e7d32; }
+
+    .theme-purple .slide-left { background: linear-gradient(135deg, #7c4dff, #4a148c); color: #fff; }
+    .theme-purple .slide-item-label { color: #7c4dff; }
+
+    .theme-orange .slide-left { background: linear-gradient(135deg, #ff6d00, #e65100); color: #fff; }
+    .theme-orange .slide-item-label { color: #e65100; }
+
+    .theme-teal .slide-left { background: linear-gradient(135deg, #00bcd4, #006064); color: #fff; }
+    .theme-teal .slide-item-label { color: #00838f; }
+
+    .theme-pink .slide-left { background: linear-gradient(135deg, #ec407a, #880e4f); color: #fff; }
+    .theme-pink .slide-item-label { color: #c2185b; }
+
+    .theme-dark .slide-left { background: linear-gradient(135deg, #424242, #212121); color: #fff; }
+    .theme-dark .slide-right { background: #fafafa; }
+    .theme-dark .slide-item-label { color: #616161; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 600px) {
+      .fields-grid { grid-template-columns: 1fr; }
+      .slide { grid-template-columns: 1fr; aspect-ratio: auto; }
+      .slide-left { padding: 16px; gap: 8px; }
+      .slide-right { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>自己紹介スライドメーカー</h1>
+<p class="subtitle">自己紹介テキストを入力 → 情報を自動抽出 → スライド風にプレビュー → コピーしてそのまま使える</p>
+
+<!-- Step 1: Input -->
+<div class="section">
+  <h2>1. 自己紹介テキストを入力</h2>
+  <textarea id="inputText" placeholder="例:
+山田太郎です。ニックネームはたろーです。
+営業部のマネージャーをしています。
+趣味はキャンプと料理で、週末はよくアウトドアに出かけます。
+得意なことはプレゼンと交渉です。
+座右の銘は「継続は力なり」です。
+好きな食べ物はカレーライスです。
+よろしくお願いします！"></textarea>
+  <div class="hint">自由に書いてください。名前・ニックネーム・所属・趣味・得意なこと・一言メッセージなどを自動で抽出します。</div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="extract()">情報を抽出してスライド化</button>
+    <button class="btn btn-secondary" onclick="loadSample()">サンプルを入れる</button>
+  </div>
+</div>
+
+<!-- Step 2: Editable Fields -->
+<div class="section" id="fieldsSection" style="display:none;">
+  <h2>2. 抽出結果を確認・編集</h2>
+  <div class="fields-grid">
+    <div class="field-group">
+      <label>名前</label>
+      <input type="text" id="fName" placeholder="例: 山田 太郎" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>ニックネーム</label>
+      <input type="text" id="fNickname" placeholder="例: たろー" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>所属・役職</label>
+      <input type="text" id="fDept" placeholder="例: 営業部 マネージャー" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>写真URL（任意）</label>
+      <input type="text" id="fPhoto" placeholder="https://... またはイニシャルが表示されます" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>趣味</label>
+      <input type="text" id="fHobby" placeholder="例: キャンプ、料理" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>得意なこと・スキル</label>
+      <input type="text" id="fSkill" placeholder="例: プレゼン、交渉" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>好きなもの</label>
+      <input type="text" id="fLikes" placeholder="例: カレーライス、音楽" oninput="updatePreview()">
+    </div>
+    <div class="field-group">
+      <label>座右の銘・モットー</label>
+      <input type="text" id="fMotto" placeholder="例: 継続は力なり" oninput="updatePreview()">
+    </div>
+    <div class="field-group full-width">
+      <label>ひとこと・メッセージ</label>
+      <textarea id="fMessage" placeholder="例: よろしくお願いします！" oninput="updatePreview()"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3: Theme & Preview -->
+<div class="section" id="previewSection" style="display:none;">
+  <h2>3. スライドプレビュー</h2>
+  <div style="margin-bottom: 10px;">
+    <label style="font-size:0.85em; color:#666; font-weight:bold;">テーマカラー</label>
+    <div class="theme-selector" style="margin-top:6px;">
+      <button class="theme-btn active" data-theme="blue" style="background:linear-gradient(135deg,#1a73e8,#0d47a1);" onclick="setTheme('blue',this)"></button>
+      <button class="theme-btn" data-theme="green" style="background:linear-gradient(135deg,#34a853,#1b5e20);" onclick="setTheme('green',this)"></button>
+      <button class="theme-btn" data-theme="purple" style="background:linear-gradient(135deg,#7c4dff,#4a148c);" onclick="setTheme('purple',this)"></button>
+      <button class="theme-btn" data-theme="orange" style="background:linear-gradient(135deg,#ff6d00,#e65100);" onclick="setTheme('orange',this)"></button>
+      <button class="theme-btn" data-theme="teal" style="background:linear-gradient(135deg,#00bcd4,#006064);" onclick="setTheme('teal',this)"></button>
+      <button class="theme-btn" data-theme="pink" style="background:linear-gradient(135deg,#ec407a,#880e4f);" onclick="setTheme('pink',this)"></button>
+      <button class="theme-btn" data-theme="dark" style="background:linear-gradient(135deg,#424242,#212121);" onclick="setTheme('dark',this)"></button>
+    </div>
+  </div>
+  <div class="slide-wrapper">
+    <div class="slide theme-blue" id="slidePreview">
+      <div class="slide-left">
+        <div class="slide-photo" id="slidePhoto"></div>
+        <div class="slide-name" id="slideName">名前</div>
+        <div class="slide-nickname" id="slideNickname"></div>
+        <div class="slide-dept" id="slideDept"></div>
+      </div>
+      <div class="slide-right" id="slideRight">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step 4: Copy Output -->
+<div class="section" id="outputSection" style="display:none;">
+  <h2>4. コピー用テキスト</h2>
+  <p class="hint" style="margin-bottom:8px;">このテキストをスライドにコピペしてください。フィールドを編集すると自動で更新されます。</p>
+  <textarea id="copyOutput" readonly></textarea>
+  <div class="btn-row">
+    <button class="btn btn-copy" onclick="copyOutput()">テキストをコピー</button>
+    <span id="copyMsg">コピーしました!</span>
+  </div>
+</div>
+
+<script>
+  // ===== Theme =====
+  var currentTheme = 'blue';
+
+  function setTheme(theme, btn) {
+    currentTheme = theme;
+    var slide = document.getElementById('slidePreview');
+    slide.className = 'slide theme-' + theme;
+    var btns = document.querySelectorAll('.theme-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    btn.classList.add('active');
+  }
+
+  // ===== Sample =====
+  function loadSample() {
+    document.getElementById('inputText').value =
+      '山田太郎（やまだ たろう）です。\n' +
+      'ニックネームは「たろー」です。\n' +
+      '営業部のマネージャーをしています。\n' +
+      '趣味はキャンプと料理で、週末はよくアウトドアに出かけています。\n' +
+      '得意なことはプレゼンテーションと交渉です。\n' +
+      '好きな食べ物はカレーライスとラーメンです。\n' +
+      '座右の銘は「継続は力なり」です。\n' +
+      'チームの皆さんと一緒に成長していきたいと思っています。よろしくお願いします！';
+  }
+
+  // ===== Extract =====
+  function extract() {
+    var text = document.getElementById('inputText').value.trim();
+    if (!text) {
+      alert('自己紹介テキストを入力してください');
+      return;
+    }
+
+    var data = parseIntroText(text);
+
+    document.getElementById('fName').value = data.name;
+    document.getElementById('fNickname').value = data.nickname;
+    document.getElementById('fDept').value = data.dept;
+    document.getElementById('fHobby').value = data.hobby;
+    document.getElementById('fSkill').value = data.skill;
+    document.getElementById('fLikes').value = data.likes;
+    document.getElementById('fMotto').value = data.motto;
+    document.getElementById('fMessage').value = data.message;
+    document.getElementById('fPhoto').value = '';
+
+    document.getElementById('fieldsSection').style.display = '';
+    document.getElementById('previewSection').style.display = '';
+    document.getElementById('outputSection').style.display = '';
+
+    updatePreview();
+
+    document.getElementById('fieldsSection').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ===== Parse Text =====
+  function parseIntroText(text) {
+    var result = {
+      name: '',
+      nickname: '',
+      dept: '',
+      hobby: '',
+      skill: '',
+      likes: '',
+      motto: '',
+      message: ''
+    };
+
+    var lines = text.split(/\n/);
+    var usedLines = {};
+
+    // --- Name ---
+    // Pattern: 名前は〇〇 / 〇〇です（最初の行） / 〇〇と申します
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      if (!l) continue;
+      var m;
+      // 「名前は〇〇」「氏名は〇〇」
+      m = l.match(/(?:名前|氏名)(?:は|[:：])\s*(.+?)(?:です|と申|$)/);
+      if (m) { result.name = m[1].trim(); usedLines[i] = true; break; }
+      // 「〇〇です」「〇〇と申します」「〇〇といいます」（最初の名前っぽい行）
+      m = l.match(/^(.{1,20}?)(?:です|と申します|といいます|と言います)/);
+      if (m && !result.name) {
+        var candidate = m[1].replace(/^(?:はじめまして[、。]?\s*|初めまして[、。]?\s*)/, '').trim();
+        // 名前に不自然なキーワードが入っていたらスキップ
+        if (candidate && !/趣味|好き|得意|所属|ニック|出身|よろしく/.test(candidate)) {
+          result.name = candidate;
+          usedLines[i] = true;
+          break;
+        }
+      }
+    }
+    // フルネーム中の読みがなを除去: 山田太郎（やまだ たろう）→ 山田太郎
+    if (result.name) {
+      result.name = result.name.replace(/[（(][^）)]*[）)]/g, '').trim();
+    }
+
+    // --- Nickname ---
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      var m;
+      m = l.match(/(?:ニックネーム|あだ名|呼び名|呼んで)(?:は|[:：])\s*[「『]?(.+?)[」』]?(?:です|$)/);
+      if (m) { result.nickname = m[1].trim(); usedLines[i] = true; break; }
+      m = l.match(/[「『](.+?)[」』]\s*(?:と呼んで|と呼ばれ|って呼んで|って呼ばれ)/);
+      if (m) { result.nickname = m[1].trim(); usedLines[i] = true; break; }
+    }
+
+    // --- Dept / Role ---
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      var m;
+      m = l.match(/(?:所属|部署|役職)(?:は|[:：])\s*(.+?)(?:です|$)/);
+      if (m) { result.dept = m[1].trim(); usedLines[i] = true; break; }
+      m = l.match(/(.{1,20}?(?:部|課|チーム|グループ|室|センター))(?:の|で)\s*(.{1,15}?)(?:をして|です|$)/);
+      if (m) {
+        result.dept = m[1].trim() + ' ' + m[2].replace(/をして.*/, '').trim();
+        usedLines[i] = true;
+        break;
+      }
+      // 「エンジニアをしています」「デザイナーです」
+      m = l.match(/(.{1,20}?(?:エンジニア|デザイナー|マネージャー|ディレクター|リーダー|担当|プランナー|コンサルタント|アナリスト|プログラマ))(?:をして|です|$)/);
+      if (m && !result.dept) {
+        result.dept = m[1].trim();
+        usedLines[i] = true;
+        break;
+      }
+    }
+
+    // --- Hobby ---
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      var m;
+      m = l.match(/趣味(?:は|[:：])\s*(.+?)(?:です|。|$)/);
+      if (m) { result.hobby = m[1].trim(); usedLines[i] = true; break; }
+      // 「趣味で〇〇」ではなく「趣味は〇〇と〇〇で、...」パターン
+      m = l.match(/趣味(?:は|[:：])\s*(.+)/);
+      if (m) {
+        var hobbyText = m[1].replace(/(?:で[、,]|で$).*/, '').replace(/です.*/, '').trim();
+        result.hobby = hobbyText;
+        usedLines[i] = true;
+        break;
+      }
+    }
+
+    // --- Skill ---
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      var m;
+      m = l.match(/(?:得意(?:なこと|分野|な分野)?|スキル|特技)(?:は|[:：])\s*(.+?)(?:です|。|$)/);
+      if (m) { result.skill = m[1].trim(); usedLines[i] = true; break; }
+    }
+
+    // --- Likes ---
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      var m;
+      m = l.match(/(?:好きな(?:食べ物|もの|こと|映画|音楽|本|場所|アニメ|ゲーム)|好物|マイブーム)(?:は|[:：])\s*(.+?)(?:です|。|$)/);
+      if (m) { result.likes = m[1].trim(); usedLines[i] = true; break; }
+    }
+
+    // --- Motto ---
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      var m;
+      m = l.match(/(?:座右の銘|モットー|信条|大切にしていること)(?:は|[:：])\s*[「『]?(.+?)[」』]?(?:です|。|$)/);
+      if (m) { result.motto = m[1].trim(); usedLines[i] = true; break; }
+    }
+
+    // --- Message (remaining useful text) ---
+    var msgParts = [];
+    for (var i = 0; i < lines.length; i++) {
+      if (usedLines[i]) continue;
+      var l = lines[i].trim();
+      if (!l) continue;
+      // よろしく系 or 最後のあいさつ系を拾う
+      if (/よろしく|一緒に|楽しみ|頑張|がんば|仲良く|チーム|皆さん|成長/.test(l)) {
+        msgParts.push(l);
+      }
+    }
+    result.message = msgParts.join('\n');
+
+    return result;
+  }
+
+  // ===== Update Preview =====
+  function updatePreview() {
+    var name = document.getElementById('fName').value.trim();
+    var nickname = document.getElementById('fNickname').value.trim();
+    var dept = document.getElementById('fDept').value.trim();
+    var photoUrl = document.getElementById('fPhoto').value.trim();
+    var hobby = document.getElementById('fHobby').value.trim();
+    var skill = document.getElementById('fSkill').value.trim();
+    var likes = document.getElementById('fLikes').value.trim();
+    var motto = document.getElementById('fMotto').value.trim();
+    var message = document.getElementById('fMessage').value.trim();
+
+    // Photo
+    var photoEl = document.getElementById('slidePhoto');
+    if (photoUrl) {
+      photoEl.innerHTML = '<img src="' + escapeHtml(photoUrl) + '" alt="photo">';
+    } else {
+      // Show initials
+      var initials = name ? name.charAt(0) : '?';
+      photoEl.textContent = initials;
+    }
+
+    // Left panel
+    document.getElementById('slideName').textContent = name || '名前';
+    document.getElementById('slideNickname').textContent = nickname ? '( ' + nickname + ' )' : '';
+    document.getElementById('slideDept').textContent = dept;
+
+    // Right panel - build items
+    var items = [];
+    if (hobby) items.push({ icon: '\u{1F3D5}', label: '趣味', value: hobby });
+    if (skill) items.push({ icon: '\u{1F4AA}', label: '得意なこと', value: skill });
+    if (likes) items.push({ icon: '\u2764', label: '好きなもの', value: likes });
+    if (motto) items.push({ icon: '\u2728', label: '座右の銘', value: motto });
+    if (message) items.push({ icon: '\u{1F4AC}', label: 'ひとこと', value: message });
+
+    var rightEl = document.getElementById('slideRight');
+    rightEl.innerHTML = '';
+
+    if (items.length === 0) {
+      rightEl.innerHTML = '<div style="color:#aaa;text-align:center;">フィールドを入力するとここに表示されます</div>';
+    } else {
+      for (var i = 0; i < items.length; i++) {
+        if (i > 0) {
+          var hr = document.createElement('hr');
+          hr.className = 'slide-divider';
+          rightEl.appendChild(hr);
+        }
+        var itemDiv = document.createElement('div');
+        itemDiv.className = 'slide-item';
+
+        var iconDiv = document.createElement('div');
+        iconDiv.className = 'slide-item-icon';
+        iconDiv.textContent = items[i].icon;
+
+        var contentDiv = document.createElement('div');
+        contentDiv.className = 'slide-item-content';
+
+        var labelDiv = document.createElement('div');
+        labelDiv.className = 'slide-item-label';
+        labelDiv.textContent = items[i].label;
+
+        var valueDiv = document.createElement('div');
+        valueDiv.className = 'slide-item-value';
+        valueDiv.textContent = items[i].value;
+
+        contentDiv.appendChild(labelDiv);
+        contentDiv.appendChild(valueDiv);
+        itemDiv.appendChild(iconDiv);
+        itemDiv.appendChild(contentDiv);
+        rightEl.appendChild(itemDiv);
+      }
+    }
+
+    // Update copy text
+    updateCopyText(name, nickname, dept, hobby, skill, likes, motto, message);
+  }
+
+  // ===== Generate Copy Text =====
+  function updateCopyText(name, nickname, dept, hobby, skill, likes, motto, message) {
+    var lines = [];
+    lines.push('=============================');
+    lines.push('   SELF INTRODUCTION');
+    lines.push('=============================');
+    lines.push('');
+
+    if (name) {
+      var nameLine = name;
+      if (nickname) nameLine += '  (' + nickname + ')';
+      lines.push(nameLine);
+    }
+    if (dept) lines.push(dept);
+    lines.push('');
+    lines.push('-----------------------------');
+
+    if (hobby) {
+      lines.push('');
+      lines.push('\u{1F3D5} \u8DA3\u5473: ' + hobby);
+    }
+    if (skill) {
+      lines.push('');
+      lines.push('\u{1F4AA} \u5F97\u610F\u306A\u3053\u3068: ' + skill);
+    }
+    if (likes) {
+      lines.push('');
+      lines.push('\u2764 \u597D\u304D\u306A\u3082\u306E: ' + likes);
+    }
+    if (motto) {
+      lines.push('');
+      lines.push('\u2728 \u5EA7\u53F3\u306E\u9298: ' + motto);
+    }
+    if (message) {
+      lines.push('');
+      lines.push('\u{1F4AC} \u3072\u3068\u3053\u3068:');
+      lines.push('  ' + message.replace(/\n/g, '\n  '));
+    }
+
+    lines.push('');
+    lines.push('=============================');
+
+    document.getElementById('copyOutput').value = lines.join('\n');
+  }
+
+  // ===== Copy =====
+  function copyOutput() {
+    var textarea = document.getElementById('copyOutput');
+    var text = textarea.value;
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showCopyMsg();
+      });
+    } else {
+      textarea.select();
+      document.execCommand('copy');
+      showCopyMsg();
+    }
+  }
+
+  function showCopyMsg() {
+    var msg = document.getElementById('copyMsg');
+    msg.style.display = 'inline';
+    setTimeout(function() { msg.style.display = 'none'; }, 2000);
+  }
+
+  // ===== Util =====
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>
